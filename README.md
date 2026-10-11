@@ -25,6 +25,21 @@ restic -r s3:http://<netbird-ip>:3900/<GARAGE_DEFAULT_BUCKET> init
 
 Path-style Addressing, Region `garage`, kein TLS (läuft schon verschlüsselt durchs VPN).
 
+## Clients
+
+| Client | Bucket | Key |
+| --- | --- | --- |
+| Velero (k3s) | `k3s-backup` | Default-Key |
+| Home Assistant (HACS „S3 Compatible“) | `ha-backup` | `ha-backup` |
+
+Neuer Client mit eigenem Bucket + Key:
+
+```bash
+docker compose exec garage /garage bucket create <name>
+docker compose exec garage /garage key create <name>
+docker compose exec garage /garage bucket allow --read --write --owner <name> --key <name>
+```
+
 ## Mehr
 
 - Storage/Disks (LVM-Pool, Erweiterung): [STORAGE.md](./STORAGE.md)
