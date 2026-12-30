@@ -46,6 +46,37 @@ Das Script haengt die neue Platte an `vg_backup`, erweitert
 `lv_garage_data` und vergroessert das XFS-Dateisystem online -
 Garage/Docker muessen dafuer nicht gestoppt werden.
 
+## Platte durch eine groessere ersetzen
+
+Statt anzuhaengen laesst sich eine Platte auch online ersetzen. Dafuer
+**nicht** `lvm-add-disk.sh` benutzen: Das vergroessert das XFS sofort ueber
+beide Platten, und XFS laesst sich nicht wieder verkleinern.
+
+Feste Namen aus `/dev/disk/by-id/` verwenden, `sdX` kann sich nach einem
+Umbau verschieben. **Loescht die neue Platte vollstaendig.** In `tmux`
+ausfuehren, `pvmove` dauert mehrere Stunden:
+
+```bash
+NEU=/dev/disk/by-id/ata-<neue Platte>
+ALT=/dev/disk/by-id/ata-<alte Platte>
+
+sudo wipefs -a $NEU
+sudo parted -s $NEU mklabel gpt mkpart primary 0% 100%
+sudo udevadm settle
+sudo pvcreate $NEU-part1
+sudo vgextend vg_backup $NEU-part1
+sudo pvmove -i 60 $ALT-part1 $NEU-part1
+
+sudo pvs -o pv_name,vg_name,pv_size,pv_used   # alte Platte: Used muss 0 sein
+sudo vgreduce vg_backup $ALT-part1
+sudo pvremove $ALT-part1
+sudo lvextend -l +100%FREE /dev/vg_backup/lv_garage_data
+sudo xfs_growfs /mnt/backup-pool
+```
+
+Garage kann dabei weiterlaufen, `/etc/fstab` bleibt unveraendert (gleiche
+UUID). Ein abgebrochenes `pvmove` setzt `sudo pvmove` ohne Argumente fort.
+
 ## Kontrolle
 
 ```bash
